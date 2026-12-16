@@ -1,0 +1,12 @@
+[package]
+name = "sideb-ncm"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+aes = "0.8"
+base64 = "0.22"
+sideb-media-api.workspace = true
+rodio.workspace = true
+symphonia = {version="0.5.5",features=["all"]}
+serde_json.workspace = true

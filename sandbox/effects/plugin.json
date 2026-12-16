@@ -1,0 +1,8 @@
+{
+  "api": 1,
+  "id": "effects",
+  "name": "VST3 效果器",
+  "version": "0.6.0",
+  "kind": "effects",
+  "description": "Windows x64 隔离宿主，从数据目录的 effects 文件夹读取立体声效果器。"
+}

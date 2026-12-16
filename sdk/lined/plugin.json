@@ -1,0 +1,14 @@
+{
+  "api": 1,
+  "id": "lines-json",
+  "name": "逐行歌词示例",
+  "kind": "js-lyrics",
+  "version": "1.0.0",
+  "description": "读取同名 .lines.lyrics.json 文件中的时间、歌词与译文。",
+  "requires": [
+    "javascript"
+  ],
+  "suffixes": [
+    "lines.lyrics.json"
+  ]
+}

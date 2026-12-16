@@ -1,0 +1,12 @@
+[package]
+name="side-b-fx"
+version.workspace=true
+edition.workspace=true
+[dependencies]
+vst3-host="=0.12.0"
+[features]
+win-host=[]
+[[bin]]
+name="side-b-fx"
+path="src/main.rs"
+required-features=["win-host"]

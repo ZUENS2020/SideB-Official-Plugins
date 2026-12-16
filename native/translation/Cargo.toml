@@ -1,0 +1,9 @@
+[package]
+name = "sideb-translation"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+lyric-format.workspace = true
+lyric-api.workspace = true
+serde_json.workspace = true

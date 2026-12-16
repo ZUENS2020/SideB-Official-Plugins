@@ -1,0 +1,14 @@
+{
+  "api": 1,
+  "id": "lyrics",
+  "name": "本地歌词",
+  "version": "0.6.1",
+  "kind": "lyrics",
+  "description": "自动匹配 LRC、YRC、TTML、内嵌歌词与 MP3 多语言同步歌词。支持指定歌词目录。",
+  "suffixes": [
+    "ttml",
+    "yrc",
+    "lrc"
+  ],
+  "priority": 10
+}

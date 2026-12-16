@@ -1,0 +1,21 @@
+[workspace]
+resolver="3"
+members=["native/*"]
+
+[workspace.package]
+version = "0.6.5"
+edition = "2024"
+
+[workspace.dependencies]
+rodio = { version = "=0.22.2", default-features = false, features=["playback"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+lofty = "0.22"
+
+lyric-api={git="https://github.com/ZUENS2020/SideB-SDK.git",rev="c0624bfd66b98b6e9418f935419362b42363af1d"}
+lyric-format={git="https://github.com/ZUENS2020/SideB-SDK.git",rev="c0624bfd66b98b6e9418f935419362b42363af1d"}
+sideb-media-api={git="https://github.com/ZUENS2020/SideB-SDK.git",rev="c0624bfd66b98b6e9418f935419362b42363af1d"}
+
+[profile.release]
+strip=true
+opt-level=2

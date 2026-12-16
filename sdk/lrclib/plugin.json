@@ -1,0 +1,14 @@
+{
+  "api": 1,
+  "id": "lrclib",
+  "name": "LRCLIB 同步歌词",
+  "version": "1.1.1",
+  "description": "授权后仅为当前播放或打开的歌曲匹配缺失的同步歌词。仅向 lrclib.net 查询曲名和歌手，在本地核对时长与专辑。需要 JavaScript 引擎和单独联网授权。",
+  "kind": "js-provider",
+  "domains": [
+    "lrclib.net"
+  ],
+  "requires": [
+    "javascript"
+  ]
+}

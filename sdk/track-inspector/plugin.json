@@ -1,0 +1,41 @@
+{
+  "api": 1,
+  "id": "track-inspector",
+  "version": "1.0.0",
+  "kind": "js-ui",
+  "name": "曲目信息卡",
+  "description": "为侧栏、歌曲菜单、播放页和设置添加入口。需 JavaScript 引擎，完全离线。",
+  "requires": [
+    "javascript"
+  ],
+  "hooks": [
+    "app.ready",
+    "track.changed",
+    "queue.changed",
+    "playback.play",
+    "playback.pause",
+    "lyrics.loaded"
+  ],
+  "placements": [
+    {
+      "id": "now",
+      "title": "正在听",
+      "target": "sidebar"
+    },
+    {
+      "id": "metadata",
+      "title": "曲目信息",
+      "target": "track"
+    },
+    {
+      "id": "playback",
+      "title": "播放详情",
+      "target": "player"
+    },
+    {
+      "id": "library",
+      "title": "资料库概览",
+      "target": "settings"
+    }
+  ]
+}
