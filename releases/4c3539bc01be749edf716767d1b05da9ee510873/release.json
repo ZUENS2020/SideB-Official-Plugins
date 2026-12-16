@@ -1,0 +1,60 @@
+{
+  "run": "49791089065",
+  "source": "4c3539bc01be749edf716767d1b05da9ee510873",
+  "targets": {
+    "windows-x86_64": {
+      "cloudmusic": {
+        "path": "windows-x86_64/cloudmusic.sbp",
+        "sha256": "e0066fe2f9697a8fd4a76e12a62f0ce2edc14aa529ca80dda5d591eb2b27949e"
+      },
+      "converter": {
+        "path": "windows-x86_64/converter.sbp",
+        "sha256": "dbb022520efa83985a40c1030ea924f47db0d976ee2ab02d94b2296358b0a270"
+      },
+      "effects": {
+        "path": "windows-x86_64/effects.sbp",
+        "sha256": "b73770f74deebc3fa7c3bd285127f89b8cb36598e848b3e9cbb4cb43e2466d1c"
+      },
+      "find-artist": {
+        "path": "portable/find-artist.sbp",
+        "sha256": "72d2e580fcbe4b408b13c8d690350d9ff64e94eed1155edcdf5ed01593515401"
+      },
+      "iris": {
+        "path": "portable/iris.sbp",
+        "sha256": "4c28d8c3ecea70ccc8e077b2af3d13e7618aed06435305294e0017346bb06cc5"
+      },
+      "javascript": {
+        "path": "windows-x86_64/javascript.sbp",
+        "sha256": "38ea7b67f2dc50475b883d7174f3b44d96693bca20afe74357e5a71c0ef67445"
+      },
+      "lines-json": {
+        "path": "portable/lines-json.sbp",
+        "sha256": "21062983793957aa1697cae655605157fee4d6264d190d6582c84c774f93bd25"
+      },
+      "local-karaoke": {
+        "path": "portable/local-karaoke.sbp",
+        "sha256": "3cea20b945dcbb99290d3841dd9d4bf0fcb169aae019c83857f5f59787a909c9"
+      },
+      "lrclib": {
+        "path": "portable/lrclib.sbp",
+        "sha256": "fc5571589f6907c70f3f9f5ec0d7c5e07bf9c741915eb308e9ae3ad2d03ef9b0"
+      },
+      "lyrics": {
+        "path": "windows-x86_64/lyrics.sbp",
+        "sha256": "f00cc906276fcecd26ed405a4f9f2246f12024bed058a84f466b8800c0dec090"
+      },
+      "ncm": {
+        "path": "windows-x86_64/ncm.sbp",
+        "sha256": "a51b3a626616b1d5d104b4c02359542c8c8a16d7e075225aa4a499173531b289"
+      },
+      "track-inspector": {
+        "path": "portable/track-inspector.sbp",
+        "sha256": "a5fbb7a9e4a933a9009e92c517a77caa00af656cc38739fc34ce3af3f4073d6a"
+      },
+      "translation": {
+        "path": "windows-x86_64/translation.sbp",
+        "sha256": "5c7f981910ec37786c6013c621fe3042e08644ef957c7ed7d239a72ebf5dc297"
+      }
+    }
+  }
+}
