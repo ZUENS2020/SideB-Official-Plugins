@@ -8,7 +8,7 @@
 | --- | --- |
 | native | 本地歌词、翻译、JavaScript、NCM、FFmpeg、云音乐歌词、VST3 |
 | sandbox | Windows 效果器进程和清单 |
-| sdk | 便携扩展示例和官方脚本 |
+| sdk | 正式构建仅打包 LRCLIB。其余脚本仅供 SDK 开发和历史复现 |
 | releases | 按源码提交归档的发行清单和插件 |
 
 ## 构建和发布

@@ -88,7 +88,7 @@ def packages(release, root, target, sandbox=True):
     sys.path.insert(0, str(Path(api["manifest_path"]).parents[2] / "sdk"))
     from pack import package
 
-    for project in ("sidecar", "artist", "lined", "lrclib", "track-inspector", "iris"):
+    for project in ("lrclib",):
         folder = HERE / "sdk" / project
         meta = json.loads((folder / "plugin.json").read_text(encoding="utf-8"))
         files.append(package(folder, out / (meta["id"] + ".sbp")))

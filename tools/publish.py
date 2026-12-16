@@ -26,8 +26,9 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def names(target):
-    return NATIVE | SCRIPTS | ({"effects"} if target.startswith("windows") else set())
+def names(target, source=None):
+    scripts = SCRIPTS if source == "4c3539bc01be749edf716767d1b05da9ee510873" else {"lrclib"}
+    return NATIVE | scripts | ({"effects"} if target.startswith("windows") else set())
 
 
 def body(m):
@@ -116,7 +117,7 @@ def verify(source):
     r = json.loads((root/"release.json").read_bytes())
     check(r["source"] == source and set(r["targets"]) == TARGETS, source)
     for t, entries in r["targets"].items():
-        check(set(entries) == names(t), t)
+        check(set(entries) == names(t, source), t)
         for name, pin in entries.items():
             check(pin["path"] == ("portable" if name in SCRIPTS else t)+"/"+name+".sbp", name)
             data = (root/pin["path"]).read_bytes()
