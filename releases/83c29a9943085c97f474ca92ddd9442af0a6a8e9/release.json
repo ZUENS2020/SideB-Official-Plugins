@@ -1,0 +1,44 @@
+{
+  "run": "50072148892",
+  "source": "83c29a9943085c97f474ca92ddd9442af0a6a8e9",
+  "targets": {
+    "windows-x86_64": {
+      "aggregate-lyrics": {
+        "path": "portable/aggregate-lyrics.sbp",
+        "sha256": "c977134a14f117c9ed37e5c7ec0d60fbaf3ca9d179b6d622b9a4232dccb2d945"
+      },
+      "cloudmusic": {
+        "path": "windows-x86_64/cloudmusic.sbp",
+        "sha256": "63d08714197c6fbdc20fceaf370d4c8be9fdee6c8cc6fc8610e1cf4100d88fe6"
+      },
+      "converter": {
+        "path": "windows-x86_64/converter.sbp",
+        "sha256": "d6588a80c08be7e3a2b569b52d93358ecc54ff7a9c413dc994d2013d25dbcd64"
+      },
+      "effects": {
+        "path": "windows-x86_64/effects.sbp",
+        "sha256": "18550d2a4fc78544e15ed0627fecfb0103ffe9c933cd836939d46e6c7a3dcd19"
+      },
+      "javascript": {
+        "path": "windows-x86_64/javascript.sbp",
+        "sha256": "23f5c367677064ddc9c70b89c71234e92df3e05a47209a5c6e138114279aa672"
+      },
+      "lrclib": {
+        "path": "portable/lrclib.sbp",
+        "sha256": "a325832ed8a6ea601bae233456461e2c40b537f9e2472889f15d084cd9816c9e"
+      },
+      "lyrics": {
+        "path": "windows-x86_64/lyrics.sbp",
+        "sha256": "7e96f688697c52a58ec3d5b478f3c72d9671b0d5e99bf5e175ab41dc72cfc2fe"
+      },
+      "ncm": {
+        "path": "windows-x86_64/ncm.sbp",
+        "sha256": "ee5d47f70a76cd786755c4a1aa7a273b761d18263303410ce3f8d9c45f056790"
+      },
+      "translation": {
+        "path": "windows-x86_64/translation.sbp",
+        "sha256": "1184e32b7583223bb70a259ce52870687f23190b4e103a9a6cdc2f31a83c3a78"
+      }
+    }
+  }
+}
