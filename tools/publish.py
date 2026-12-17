@@ -13,7 +13,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 REPO = "ZUENS2020/SideB-Official-Plugins"
 TARGETS = {"windows-x86_64"}
 NATIVE = set("ncm converter cloudmusic lyrics translation javascript".split())
-SCRIPTS = set("local-karaoke find-artist lines-json lrclib track-inspector iris".split())
+SCRIPTS = set("local-karaoke find-artist lines-json aggregate-lyrics lrclib track-inspector iris".split())
 PREFIX = b"SideB-SBP-1\0"
 
 
@@ -27,7 +27,7 @@ def sha(data):
 
 
 def names(target, source=None):
-    scripts = SCRIPTS if source == "4c3539bc01be749edf716767d1b05da9ee510873" else {"lrclib"}
+    scripts = SCRIPTS - {"aggregate-lyrics"} if source == "4c3539bc01be749edf716767d1b05da9ee510873" else {"lrclib", "aggregate-lyrics"}
     return NATIVE | scripts | ({"effects"} if target.startswith("windows") else set())
 
 

@@ -47,11 +47,34 @@ fn evaluate(source: &str, input: &Value) -> Result<Value> {
     Ok(serde_json::from_str(&encoded.to_std_string()?)?)
 }
 
-fn run(mut call: Invocation, kind: &str) -> Result<Value> {
+fn run(call: Invocation, kind: &str) -> Result<Value> {
+    run_with(call, kind, network::get)
+}
+
+fn run_with(
+    mut call: Invocation,
+    kind: &str,
+    fetch: impl FnMut(&network::Request) -> Result<network::Response>,
+) -> Result<Value> {
+    let mut fetch = fetch;
     let lyrics = matches!(kind, "lyrics" | "provider");
     let provider = kind == "provider";
+    if provider {
+        if !call.input.is_object() {
+            return Err("expected track input".into());
+        }
+        call.input["grants"] = json!(call.grants);
+    }
     let mut reply = evaluate(&call.source, &call.input)?;
-    if let Some(request) = reply.get("request") {
+    let sequence = provider && reply["sequence"] == true;
+    let mut remaining = if sequence { 3 } else { 1 };
+    let mut retry = 0;
+    let mut blocked = Vec::new();
+    while let Some(request) = reply.get("request") {
+        if remaining == 0 {
+            return Err("request budget exhausted".into());
+        }
+        remaining -= 1;
         if matches!(kind, "lyrics" | "ui") {
             return Err("lyrics readers are always local".into());
         }
@@ -59,21 +82,45 @@ fn run(mut call: Invocation, kind: &str) -> Result<Value> {
         if !call.grants.contains(&request.domain) {
             return Ok(json!({"message":"访问未获授权。可在设置的插件页单独允许该域名。"}));
         }
-        match network::get(&request) {
-            Ok(r) if r.status == 200 && (!provider || r.json) => {
-                call.input["response"] = json!(r.text)
+        if blocked.contains(&request.domain) {
+            return Ok(json!({"retry_after":retry}));
+        }
+        let result = fetch(&request);
+        if sequence {
+            call.input["state"] = reply["state"].clone();
+            call.input["response"] = Value::Null;
+            match result {
+                Ok(r)
+                    if r.status == 200
+                        && (r.json || r.plain)
+                        && serde_json::from_str::<Value>(&r.text).is_ok() =>
+                {
+                    call.input["response"] = json!(r.text);
+                }
+                Ok(r) if r.status == 404 => (),
+                other => {
+                    let delay = other.map(|r| r.retry_after).unwrap_or_default();
+                    retry = retry.max(delay.clamp(60, 3600));
+                    blocked.push(request.domain);
+                }
             }
-            Ok(r) if provider && matches!(r.status, 429 | 503) => {
-                return Ok(json!({"retry_after":r.retry_after.max(60)}));
+        } else {
+            match result {
+                Ok(r) if r.status == 200 && (!provider || r.json) => {
+                    call.input["response"] = json!(r.text)
+                }
+                Ok(r) if provider && matches!(r.status, 429 | 503) => {
+                    return Ok(json!({"retry_after":r.retry_after.max(60)}));
+                }
+                Ok(r) if provider && r.status == 404 => return Ok(json!({"missing":true})),
+                Ok(_) => return Ok(json!({"message":"来源未返回有效数据"})),
+                Err(_) => return Ok(json!({"message":"请求失败，请检查网络或系统 curl。"})),
             }
-            Ok(r) if provider && r.status == 404 => return Ok(json!({"missing":true})),
-            Ok(_) => return Ok(json!({"message":"来源未返回有效数据"})),
-            Err(_) => return Ok(json!({"message":"请求失败，请检查网络或系统 curl。"})),
         }
         reply = evaluate(&call.source, &call.input)?;
-        if reply.get("request").is_some() {
-            return Err("only one request per command".into());
-        }
+    }
+    if retry > 0 && !reply["lyric"].is_string() {
+        return Ok(json!({"retry_after":retry}));
     }
     if lyrics {
         let Some(src) = reply["lyric"].as_str() else {
@@ -174,4 +221,72 @@ fn online_matching_is_explicit_strict_and_timed() {
         )
         .is_err()
     );
+}
+
+#[test]
+fn aggregate_sources_and_limits() {
+    let net = "music.163.com";
+    let lrc = "lrclib.net";
+    let call = |grants: Vec<&str>| Invocation {
+        source: include_str!("../../../sdk/aggregate-lyrics/main.js").into(),
+        input: json!({"track":{"title":"海 & 月","artist":"鳥","seconds":128}}),
+        grants: grants.into_iter().map(String::from).collect(),
+    };
+    let response = |body: Value| {
+        Ok(network::Response {
+            status: 200,
+            plain: true,
+            json: false,
+            text: body.to_string(),
+            retry_after: 0,
+        })
+    };
+    let rows = json!({"result":{"songs":[
+        {"name":"海 & 月","artists":[{"name":"鳥"}],"id":1,"duration":190000},
+        {"name":"海 & 月","artists":[{"name":"鳥"}],"id":2,"duration":128000}
+    ]}});
+    let mut hits = vec![];
+    let answer=run_with(call(vec![net]),"provider",|r|{
+        assert_eq!(r.domain,net);
+        hits.push(r.path.clone());
+        if hits.len()==1 {response(rows.clone())} else {response(json!({"code":200,"lrc":{"lyric":"[00:12.00]月"},"tlyric":{"lyric":"[00:12.00]月亮"}}))}
+    }).unwrap();
+    assert!(hits[0].contains("%26") && hits[1].contains("id=2&"));
+    assert_eq!(
+        answer["translation"]["cues"]
+            .as_array()
+            .unwrap()
+            .last()
+            .unwrap()["text"],
+        "月亮"
+    );
+    for grants in [vec![net, lrc], vec![lrc]] {
+        let answer=run_with(call(grants),"provider",|r|{
+            if r.domain==net {return Err("offline".into())}
+            assert_eq!(r.domain,lrc);
+            response(json!([{"trackName":"海 & 月","artistName":"鳥","duration":128,"syncedLyrics":"[00:01.00]月"}]))
+        }).unwrap();
+        assert!(answer.get("sheet").is_some());
+    }
+    let mut bad = call(vec![net]);
+    bad.source="return {sequence:true,request:{domain:input.response?'bad.example':'music.163.com',path:'/'}}".into();
+    assert!(
+        run_with(bad, "provider", |r| {
+            assert_eq!(r.domain, net);
+            response(json!({}))
+        })
+        .unwrap()["message"]
+            .is_string()
+    );
+    let mut looping = call(vec![net]);
+    looping.source = "return {sequence:true,request:{domain:'music.163.com',path:'/'}}".into();
+    let mut count = 0;
+    assert!(
+        run_with(looping, "provider", |_| {
+            count += 1;
+            response(json!({}))
+        })
+        .is_err()
+    );
+    assert_eq!(count, 3);
 }

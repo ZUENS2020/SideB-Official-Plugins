@@ -56,6 +56,7 @@ fn valid(req: &Request) -> bool {
 pub struct Response {
     pub status: u16,
     pub json: bool,
+    pub plain: bool,
     pub retry_after: u64,
     pub text: String,
 }
@@ -75,6 +76,7 @@ fn response(buf: Vec<u8>) -> Result<Response> {
         .ok_or("bad HTTP status")?
         .parse()?;
     let mut json = false;
+    let mut plain = false;
     let mut retry_after = 0u64;
     for (key, val) in lines.filter_map(|line| line.split_once(':')) {
         if key.eq_ignore_ascii_case("content-type") {
@@ -84,6 +86,7 @@ fn response(buf: Vec<u8>) -> Result<Response> {
                 .unwrap_or_default()
                 .trim()
                 .to_ascii_lowercase();
+            plain = mime == "text/plain";
             json = mime == "application/json" || mime.ends_with("+json");
         }
         if key.eq_ignore_ascii_case("retry-after") {
@@ -93,6 +96,7 @@ fn response(buf: Vec<u8>) -> Result<Response> {
     Ok(Response {
         status,
         json,
+        plain,
         retry_after,
         text: std::str::from_utf8(&buf[n + 4..])?.to_owned(),
     })

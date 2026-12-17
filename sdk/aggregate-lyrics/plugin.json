@@ -1,0 +1,10 @@
+{
+  "api": 1,
+  "id": "aggregate-lyrics",
+  "name": "聚合歌词",
+  "version": "1.0.0",
+  "description": "需先更新 JavaScript 引擎至 1.0.0。按授权向网易云音乐查询曲名、歌手并按歌曲 ID 获取时间轴与可用译文，未命中时查询 LRCLIB。可只授权一个来源。",
+  "kind": "js-provider",
+  "domains": ["music.163.com", "lrclib.net"],
+  "requires": ["javascript"]
+}
