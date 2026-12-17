@@ -1,8 +1,8 @@
 {
-  "api": 1,
+  "api": 2,
   "id": "cloudmusic",
   "name": "网易云歌词导入",
-  "version": "0.6.0",
+  "version": "2.0.0",
   "kind": "lyrics",
   "description": "读取本地导出的网易云歌词 JSON，优先取逐字时间。译文由对齐插件处理。",
   "suffixes": [

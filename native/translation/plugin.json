@@ -1,8 +1,8 @@
 {
-  "api": 1,
+  "api": 2,
   "id": "translation",
   "name": "双语译文",
-  "version": "0.6.0",
+  "version": "2.0.0",
   "kind": "translation",
   "description": "按时间匹配本地译文和来源中的双语行。支持 .t.lrc 等译文文件。",
   "suffixes": [

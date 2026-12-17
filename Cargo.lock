@@ -1062,7 +1062,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 [[package]]
 name = "lyric-api"
 version = "1.0.0"
-source = "git+https://github.com/ZUENS2020/SideB-SDK.git?rev=c0624bfd66b98b6e9418f935419362b42363af1d#c0624bfd66b98b6e9418f935419362b42363af1d"
+source = "git+https://github.com/ZUENS2020/SideB-SDK.git?rev=a3d28aaaf699f623d74a0a507d013109cad266c6#a3d28aaaf699f623d74a0a507d013109cad266c6"
 dependencies = [
  "serde",
 ]
@@ -1070,7 +1070,7 @@ dependencies = [
 [[package]]
 name = "lyric-format"
 version = "1.0.0"
-source = "git+https://github.com/ZUENS2020/SideB-SDK.git?rev=c0624bfd66b98b6e9418f935419362b42363af1d#c0624bfd66b98b6e9418f935419362b42363af1d"
+source = "git+https://github.com/ZUENS2020/SideB-SDK.git?rev=a3d28aaaf699f623d74a0a507d013109cad266c6#a3d28aaaf699f623d74a0a507d013109cad266c6"
 dependencies = [
  "encoding_rs",
  "lyric-api",
@@ -1833,7 +1833,7 @@ dependencies = [
 [[package]]
 name = "sideb-media-api"
 version = "1.0.0"
-source = "git+https://github.com/ZUENS2020/SideB-SDK.git?rev=c0624bfd66b98b6e9418f935419362b42363af1d#c0624bfd66b98b6e9418f935419362b42363af1d"
+source = "git+https://github.com/ZUENS2020/SideB-SDK.git?rev=a3d28aaaf699f623d74a0a507d013109cad266c6#a3d28aaaf699f623d74a0a507d013109cad266c6"
 dependencies = [
  "serde",
 ]

@@ -16,7 +16,7 @@ def call(exe, grants):
         "source": (root / "sdk/lrclib/main.js").read_text(encoding="utf-8"),
         "grants": grants,
         "input": {
-            "api": 1,
+            "api": 2, "protocol": 2, "sourceId": "lrclib", "operation": "lyrics.fetch",
             "track": {
                 "artist": "Borislav Slavov",
                 "title": "I Want to Live",

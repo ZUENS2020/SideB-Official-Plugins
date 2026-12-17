@@ -13,8 +13,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 REPO = "ZUENS2020/SideB-Official-Plugins"
 TARGETS = {"windows-x86_64"}
 NATIVE = set("ncm converter cloudmusic lyrics translation javascript".split())
-SCRIPTS = set("local-karaoke find-artist lines-json aggregate-lyrics lrclib track-inspector iris".split())
-PREFIX = b"SideB-SBP-1\0"
+SCRIPTS = {"aggregate-lyrics", "lrclib"}
+PREFIX = b"SideB-SBP-2\0"
 
 
 def check(ok, problem):
@@ -27,8 +27,7 @@ def sha(data):
 
 
 def names(target, source=None):
-    scripts = SCRIPTS - {"aggregate-lyrics"} if source == "4c3539bc01be749edf716767d1b05da9ee510873" else {"lrclib", "aggregate-lyrics"}
-    return NATIVE | scripts | ({"effects"} if target.startswith("windows") else set())
+    return NATIVE | SCRIPTS | ({"effects"} if target.startswith("windows") else set())
 
 
 def body(m):
@@ -40,7 +39,7 @@ def process(data, name, target, source, signer=None):
         check(sum(f.file_size for f in z.infolist()) <= 128 << 20, name)
         raw = z.read("plugin.json")
         m = json.loads(raw)
-        check(m["id"] == name and m["api"] == 1, name)
+        check(m["id"] == name and m["api"] == 2, name)
         expected = {"worker.exe" if target.startswith("windows") else "worker"}
         if name == "effects":
             expected.add("side-b-fx.exe")

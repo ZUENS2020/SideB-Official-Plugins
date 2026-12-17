@@ -56,11 +56,21 @@ fn run_with(
     kind: &str,
     fetch: impl FnMut(&network::Request) -> Result<network::Response>,
 ) -> Result<Value> {
+    if call.input["api"] != 2 {
+        return Err("expected API 2".into());
+    }
     let mut fetch = fetch;
     let lyrics = matches!(kind, "lyrics" | "provider");
     let provider = kind == "provider";
     if provider {
-        if !call.input.is_object() {
+        if call.input["protocol"] != 2
+            || !matches!(
+                call.input["operation"].as_str(),
+                Some("lyrics.fetch" | "lyrics.refresh")
+            )
+            || call.input["sourceId"].as_str().is_none_or(str::is_empty)
+            || !call.input["track"].is_object()
+        {
             return Err("expected track input".into());
         }
         call.input["grants"] = json!(call.grants);
@@ -173,7 +183,7 @@ mod tests {
     fn no_network_without_specific_permission() {
         let call = || Invocation {
             source: r#"return {request:{domain:'example.com',path:'/'}};"#.into(),
-            input: json!({}),
+            input: json!({"api":2}),
             grants: vec!["other.example.com".into()],
         };
         assert!(
@@ -192,7 +202,7 @@ fn online_matching_is_explicit_strict_and_timed() {
     let song = json!({"artist":"歌手","title":"夜色 & Ω","album":"空","seconds":102.0});
     let call = |response: Value| Invocation {
         source: source.into(),
-        input: json!({"track":song,"response":response}),
+        input: json!({"api":2,"protocol":2,"sourceId":"lrclib","operation":"lyrics.fetch","track":song,"response":response}),
         grants: vec![],
     };
     let off = run(call(Value::Null), "provider").unwrap();
@@ -214,7 +224,7 @@ fn online_matching_is_explicit_strict_and_timed() {
         run(
             Invocation {
                 source: "return {request:{domain:'example.org',path:'/'}}".into(),
-                input: json!({}),
+                input: json!({"api":2}),
                 grants: vec!["example.org".into()]
             },
             "ui"
@@ -229,7 +239,7 @@ fn aggregate_sources_and_limits() {
     let lrc = "lrclib.net";
     let call = |grants: Vec<&str>| Invocation {
         source: include_str!("../../../sdk/aggregate-lyrics/main.js").into(),
-        input: json!({"track":{"title":"海 & 月","artist":"鳥","seconds":128}}),
+        input: json!({"api":2,"operation":"lyrics.fetch","protocol":2,"sourceId":if grants[0]==net {"netease"}else{"lrclib"},"track":{"title":"海 & 月","artist":"鳥","seconds":128}}),
         grants: grants.into_iter().map(String::from).collect(),
     };
     let response = |body: Value| {
@@ -260,7 +270,14 @@ fn aggregate_sources_and_limits() {
             .unwrap()["text"],
         "月亮"
     );
-    for grants in [vec![net, lrc], vec![lrc]] {
+    let failed = run_with(call(vec![net, lrc]), "provider", |r| {
+        assert_eq!(r.domain, net);
+        Err("offline".into())
+    })
+    .unwrap();
+    assert!(failed.get("sheet").is_none());
+    {
+        let grants = vec![lrc];
         let answer=run_with(call(grants),"provider",|r|{
             if r.domain==net {return Err("offline".into())}
             assert_eq!(r.domain,lrc);

@@ -1,8 +1,8 @@
 {
-  "api": 1,
+  "api": 2,
   "id": "iris",
   "kind": "js-ui",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "name": "鸢尾 · 听歌面板",
   "description": "淡紫色侧栏与主页快捷面板。仅打开面板时运行脚本。",
   "requires": [

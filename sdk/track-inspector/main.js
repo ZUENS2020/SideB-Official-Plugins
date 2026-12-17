@@ -2,6 +2,9 @@
 // native controls. Only a click by the user may execute one.
 const badge = input.playback.playing ? "播放中" : input.queue.count ? "已暂停" : "";
 if (input.event !== "ui.open") return {badge};
+if (input.selection) return {title:"所选歌曲",summary:input.selection.count+" 首",rows:input.selection.tracks.slice(0,6).map(t=>({label:t.title.slice(0,22),value:t.artist.slice(0,30)}))};
+if (input.group) return {title:input.group.name,summary:input.group.count+" 首"};
+if (input.cache) return {title:"歌词缓存",summary:input.cache.count+" 个文件"};
 if (input.target === "settings") {
     return {
         title: "资料库概览", summary: "本地歌曲与播放列表", badge,

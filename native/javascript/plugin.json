@@ -1,8 +1,8 @@
 {
-  "api": 1,
+  "api": 2,
   "id": "javascript",
   "name": "JavaScript 引擎",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "运行独立安装的命令和歌词插件。默认离线，访问域名需逐项授权。",
   "kind": "javascript"
 }
