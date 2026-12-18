@@ -2,7 +2,7 @@
   "api": 2,
   "id": "aggregate-lyrics",
   "name": "聚合歌词",
-  "version": "2.0.0",
+  "version": "2.0.2",
   "description": "按授权查询指定来源的时间轴和可用译文。",
   "kind": "js-provider",
   "domains": [

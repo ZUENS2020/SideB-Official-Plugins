@@ -25,6 +25,7 @@ jobs:
       - run: rustup default stable
       - run: cargo fmt --all --check
       - run: node tools/test_lrclib.cjs
+      - run: node tools/test_aggregate.cjs
       - run: cargo test --workspace --release --locked
       - run: cargo build --workspace --release --locked --bins
       - if: runner.os == 'Windows'
