@@ -14,7 +14,8 @@ REPO = "ZUENS2020/SideB-Official-Plugins"
 TARGETS = {"windows-x86_64"}
 NATIVE = set("ncm converter cloudmusic lyrics translation javascript".split())
 MOUNTS = {"folder-mount", "favorites-first"}
-SCRIPTS = {"aggregate-lyrics", "lrclib"} | MOUNTS
+UI = {"night-mode", "quick-controls"}
+PORTABLE = {"aggregate-lyrics", "lrclib"} | MOUNTS | UI
 PREFIX = b"SideB-SBP-2\0"
 
 
@@ -28,7 +29,7 @@ def sha(data):
 
 
 def names(target, source=None):
-    return NATIVE | SCRIPTS | ({"effects"} if target.startswith("windows") else set())
+    return NATIVE | PORTABLE | ({"effects"} if target.startswith("windows") else set())
 
 
 def body(m):
@@ -44,12 +45,12 @@ def process(data, name, target, source, signer=None):
         expected = {"worker.exe" if target.startswith("windows") else "worker"}
         if name == "effects":
             expected.add("side-b-fx.exe")
-        if name in SCRIPTS:
-            expected = set() if m["kind"] == "sidecar" else {"main.js"}
+        if name in PORTABLE:
+            expected = set() if m["kind"] == "sidecar" or m.get("declarative") else {"main.js"}
         check(sorted(z.namelist()) == sorted(["plugin.json", *expected]), name)
         files = {p: z.read(p) for p in sorted(expected)}
         check(m["files"] == {p: sha(v) for p, v in files.items()}, name)
-        if name in SCRIPTS:
+        if name in PORTABLE:
             return data
         check(m["platforms"] == [target], name)
         if signer is None:
@@ -99,7 +100,7 @@ def publish(source, run):
             data = (path.parent / "Plugins" / filename).read_bytes()
             check(sha(data) == digest, filename)
             result = process(data, name, t, source, signer)
-            package = ("portable" if name in SCRIPTS else t) + "/" + filename
+            package = ("portable" if name in PORTABLE else t) + "/" + filename
             bundles[package] = result
             targets[t][name] = {"path": package, "sha256": sha(bundles[package])}
     check(set(targets) == TARGETS, "Incomplete builds")
@@ -117,9 +118,9 @@ def verify(source):
     r = json.loads((root/"release.json").read_bytes())
     check(r["source"] == source and set(r["targets"]) == TARGETS, source)
     for t, entries in r["targets"].items():
-        check(set(entries) in (names(t, source), names(t, source) - MOUNTS), t)
+        check(set(entries) in (names(t, source), names(t, source) - UI, names(t, source) - UI - MOUNTS), t)
         for name, pin in entries.items():
-            check(pin["path"] == ("portable" if name in SCRIPTS else t)+"/"+name+".sbp", name)
+            check(pin["path"] == ("portable" if name in PORTABLE else t)+"/"+name+".sbp", name)
             data = (root/pin["path"]).read_bytes()
             check(sha(data) == pin["sha256"], name)
             process(data, name, t, source)

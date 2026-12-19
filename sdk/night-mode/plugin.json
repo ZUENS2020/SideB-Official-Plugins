@@ -1,0 +1,17 @@
+{
+  "api": 2,
+  "id": "night-mode",
+  "kind": "js-ui",
+  "name": "夜色",
+  "version": "1.0.0",
+  "description": "深色资料库与侧栏，保留原有的导航、控件和播放布局。",
+  "compatibility": {
+    "host": ">=2.1.0"
+  },
+  "declarative": true,
+  "appearance": {
+    "canvas": 1842206,
+    "sidebar": 2500137,
+    "accent": 16735092
+  }
+}

@@ -6,6 +6,8 @@ import json
 import platform
 import shutil
 import stat
+import subprocess
+import sys
 import zipfile
 from pathlib import Path
 
@@ -40,6 +42,18 @@ def entry(z, name, data):
     z.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=5)
 
 
+def sdk_source():
+    """Resolve the exact SDK pinned by the native workspace."""
+    toolchain = subprocess.check_output(["rustc", "-vV"], text=True)
+    host = next(line.removeprefix("host: ") for line in toolchain.splitlines() if line.startswith("host: "))
+    meta = subprocess.check_output(
+        ["cargo", "metadata", "--format-version", "1", "--locked", "--filter-platform", host],
+        cwd=HERE,
+    )
+    api = next(p for p in json.loads(meta)["packages"] if p["name"] == "lyric-api")
+    return Path(api["manifest_path"]).parents[2] / "sdk"
+
+
 def packages(release, root, target, sandbox=True):
     win = target.startswith("windows-")
     suffix = ".exe" if win else ""
@@ -53,7 +67,11 @@ def packages(release, root, target, sandbox=True):
         manifest = json.loads(
             (HERE / folder / "plugin.json").read_text(encoding="utf-8")
         )
-        if data:
+        if not data:
+            if not manifest.get("declarative") or (HERE / folder / "main.js").exists():
+                raise ValueError(f"Expected a declaration without a script in {folder}")
+            manifest["files"] = {}
+        else:
             manifest.update(
                 platforms=[target],
                 files={name: sha(file.read_bytes()) for name, file in data.items()},
@@ -80,15 +98,12 @@ def packages(release, root, target, sandbox=True):
             "sandbox/effects",
             {worker: helper, "side-b-fx.exe": release / "side-b-fx.exe"},
         )
-    import sys
-
-    import subprocess
-    meta=json.loads(subprocess.check_output(["cargo","metadata","--format-version","1","--locked","--filter-platform",subprocess.check_output(["rustc","-vV"],text=True).split("host: ")[1].splitlines()[0]]))
-    api=next(p for p in meta["packages"] if p["name"]=="lyric-api")
-    sys.path.insert(0, str(Path(api["manifest_path"]).parents[2] / "sdk"))
+    sys.path.insert(0, str(sdk_source()))
     from pack import package
 
-    for project in ("lrclib", "aggregate-lyrics", "folder-mount", "favorites-first"):
+    for project in ("folder-mount", "favorites-first", "quick-controls", "night-mode"):
+        add("sdk/" + project, {})
+    for project in ("lrclib", "aggregate-lyrics"):
         folder = HERE / "sdk" / project
         meta = json.loads((folder / "plugin.json").read_text(encoding="utf-8"))
         files.append(package(folder, out / (meta["id"] + ".sbp")))
@@ -100,7 +115,6 @@ def packages(release, root, target, sandbox=True):
 
 
 if __name__ == "__main__":
-    import subprocess
     target = host_target()
     release = HERE / "target/release"
     root = HERE / "out" / target

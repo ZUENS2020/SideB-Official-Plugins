@@ -1,4 +1,4 @@
-//! Runs one plugin invocation and terminates. No Node, module loader, file
+//! Fresh JS context per invocation. No Node, module loader, file
 //! handles or native callbacks are exposed to JavaScript.
 mod network;
 
@@ -152,8 +152,56 @@ fn run_with(
     Ok(reply)
 }
 
+// The persistent route is deliberately offline. Only the host may perform
+// a music HTTP operation. Every call goes through evaluate's fresh context.
+fn session(mut input: impl Read, mut output: impl io::Write, music: bool) -> Result<()> {
+    for _ in 0..256 {
+        let mut header = [0u8; 8];
+        if input.read(&mut header[..1])? == 0 {
+            break;
+        }
+        input.read_exact(&mut header[1..])?;
+        let size = u32::from_le_bytes(header[4..].try_into()?) as usize;
+        if size == 0 || size > 8 * 1024 * 1024 {
+            return Err("invalid session frame".into());
+        }
+        let mut raw = vec![0; size];
+        input.read_exact(&mut raw)?;
+        let call: Invocation = serde_json::from_slice(&raw)?;
+        if !call.grants.is_empty() || call.input["api"] != 2 {
+            return Err("invalid session input".into());
+        }
+        let list = music && call.input["op"] == "list";
+        let result = evaluate(&call.source, &call.input)?;
+        if result.get("request").is_some() {
+            return Err("offline invocation".into());
+        }
+        let body = serde_json::to_vec(&result)?;
+        let limit = if list && result["rows"].is_array() {
+            65536
+        } else {
+            8192
+        };
+        if body.len() > limit {
+            return Err("session result too long".into());
+        }
+        header[4..].copy_from_slice(&(body.len() as u32).to_le_bytes());
+        output.write_all(&header)?;
+        output.write_all(&body)?;
+        output.flush()?;
+    }
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let kind = std::env::args().nth(1).ok_or("missing operation")?;
+    if matches!(kind.as_str(), "session-ui" | "session-map") {
+        return session(
+            io::stdin().lock(),
+            io::stdout().lock(),
+            kind == "session-map",
+        );
+    }
     if !matches!(kind.as_str(), "lyrics" | "run" | "ui" | "provider") {
         return Err("operation".into());
     }
@@ -166,6 +214,40 @@ fn main() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn frames_are_offline_and_contexts_are_fresh() {
+        let frame = |source: &str, grants: Vec<&str>| {
+            let body = serde_json::to_vec(
+                &json!({"source":source,"grants":grants,"input":{"api":2,"op":"list"}}),
+            )
+            .unwrap();
+            [
+                7u32.to_le_bytes().as_slice(),
+                &(body.len() as u32).to_le_bytes(),
+                &body,
+            ]
+            .concat()
+        };
+        let probe = frame(
+            "const n=globalThis.count||0;globalThis.count=n+1;return n;",
+            vec![],
+        );
+        let mut out = vec![];
+        session([probe.clone(), probe].concat().as_slice(), &mut out, false).unwrap();
+        assert_eq!(out.len(), 18);
+        assert_eq!(&out[..9], &out[9..]);
+        assert_eq!(out[8], b'0');
+        for invalid in [
+            frame("return {}", vec!["example.org"]),
+            frame("return {request:{}}", vec![]),
+            vec![255; 8],
+        ] {
+            assert!(session(invalid.as_slice(), io::sink(), false).is_err());
+        }
+        let large = frame("return {rows:['x'.repeat(9500)]};", vec![]);
+        assert!(session(large.as_slice(), io::sink(), false).is_err());
+        session(large.as_slice(), io::sink(), true).unwrap();
+    }
     #[test]
     fn capability_surface_and_loop_budget() {
         let v = evaluate(

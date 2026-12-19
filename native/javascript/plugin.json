@@ -2,7 +2,11 @@
   "api": 2,
   "id": "javascript",
   "name": "JavaScript 引擎",
-  "version": "2.0.0",
-  "description": "运行独立安装的命令和歌词插件。默认离线，访问域名需逐项授权。",
-  "kind": "javascript"
+  "version": "2.1.0",
+  "description": "按需运行脚本。界面和音乐目录可短时复用进程，每次调用独立执行，空闲自动退出。",
+  "kind": "javascript",
+  "session_protocol": 1,
+  "compatibility": {
+    "host": ">=2.1.0"
+  }
 }

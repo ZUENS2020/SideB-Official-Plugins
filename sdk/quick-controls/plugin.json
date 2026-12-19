@@ -1,0 +1,88 @@
+{
+  "api": 2,
+  "id": "quick-controls",
+  "kind": "js-ui",
+  "name": "快捷播放",
+  "version": "1.0.0",
+  "description": "在主页追加一行播放操作，提供可自定义的队列、喜欢和播放顺序快捷键。",
+  "compatibility": {
+    "host": ">=2.1.0"
+  },
+  "declarative": true,
+  "commands": [
+    {
+      "id": "queue",
+      "title": "播放队列",
+      "action": "queue",
+      "surfaces": [
+        "mini",
+        "player",
+        "sidebar"
+      ],
+      "shortcut": "Ctrl+Alt+Q"
+    },
+    {
+      "id": "like",
+      "title": "喜欢当前歌曲",
+      "action": "like-now",
+      "when": "track",
+      "surfaces": [
+        "mini",
+        "player",
+        "queue"
+      ],
+      "shortcut": "Ctrl+Alt+H"
+    },
+    {
+      "id": "mode",
+      "title": "切换播放顺序",
+      "action": "mode",
+      "surfaces": [
+        "mini",
+        "player",
+        "library",
+        "queue"
+      ],
+      "shortcut": "Ctrl+Alt+M"
+    }
+  ],
+  "placements": [
+    {
+      "id": "controls",
+      "target": "page-home",
+      "title": "快捷播放",
+      "layout": {
+        "append": true,
+        "order": [
+          "custom"
+        ],
+        "blocks": [
+          {
+            "kind": "button",
+            "col": 0,
+            "row": 0,
+            "span": 4,
+            "label": "播放队列",
+            "action": "command:queue"
+          },
+          {
+            "kind": "button",
+            "col": 4,
+            "row": 0,
+            "span": 4,
+            "label": "喜欢当前歌曲",
+            "action": "command:like"
+          },
+          {
+            "kind": "button",
+            "col": 8,
+            "row": 0,
+            "span": 4,
+            "label": "切换播放顺序",
+            "action": "command:mode"
+          }
+        ]
+      }
+    }
+  ]
+}
