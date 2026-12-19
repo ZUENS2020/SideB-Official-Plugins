@@ -2,6 +2,13 @@
 
 [开发工具与协议](https://github.com/ZUENS2020/SideB-SDK) · [市场索引](https://github.com/ZUENS2020/SideB-Plugins) · [基础合集](https://github.com/ZUENS2020/SideB-Essentials) · [播放器](https://github.com/ZUENS2020/SideBStudio)
 
+## Side B 2.0.9
+
+在插件市场按需安装并启用下列插件。它们依赖 JavaScript 引擎，使用声明式配置，无后台脚本或联网权限。
+
+- [只读目录](sdk/folder-mount) 在音乐来源中选择文件夹或系统挂载盘，按需播放。断开后原文件不变。
+- [收藏优先](sdk/favorites-first) 将收藏和最近播放移至侧栏前面。停用后恢复默认导航。
+
 这里维护官方插件源码和 Windows x64 发行包。播放器和插件各自锁定 SDK 提交，可独立构建与升级。当前只构建 API 2 包，原生签名域为 `SideB-SBP-2`。
 
 | 目录 | 内容 |

@@ -1,0 +1,63 @@
+{
+  "id": "favorites-first",
+  "name": "收藏优先",
+  "description": "把收藏和播放列表放到侧栏前面，保留常用入口与音乐来源。停用后恢复原来的布局。",
+  "api": 2,
+  "kind": "js-ui",
+  "version": "1.0.0",
+  "requires": [
+    "javascript"
+  ],
+  "compatibility": {
+    "host": ">=2.0.9"
+  },
+  "appearance": {
+    "navigation": {
+      "order": [
+        "library",
+        "lists",
+        "online",
+        "folders",
+        "extensions"
+      ],
+      "items": [
+        {
+          "key": "home"
+        },
+        {
+          "key": "group",
+          "title": "常用"
+        },
+        {
+          "key": "favorites",
+          "icon": "heart"
+        },
+        {
+          "key": "history"
+        },
+        {
+          "key": "frequent"
+        },
+        {
+          "key": "group",
+          "title": "资料库"
+        },
+        {
+          "key": "songs"
+        },
+        {
+          "key": "recent"
+        },
+        {
+          "key": "artists"
+        },
+        {
+          "key": "albums"
+        },
+        {
+          "key": "cache"
+        }
+      ]
+    }
+  }
+}

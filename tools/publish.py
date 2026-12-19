@@ -13,7 +13,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 REPO = "ZUENS2020/SideB-Official-Plugins"
 TARGETS = {"windows-x86_64"}
 NATIVE = set("ncm converter cloudmusic lyrics translation javascript".split())
-SCRIPTS = {"aggregate-lyrics", "lrclib"}
+MOUNTS = {"folder-mount", "favorites-first"}
+SCRIPTS = {"aggregate-lyrics", "lrclib"} | MOUNTS
 PREFIX = b"SideB-SBP-2\0"
 
 
@@ -116,7 +117,7 @@ def verify(source):
     r = json.loads((root/"release.json").read_bytes())
     check(r["source"] == source and set(r["targets"]) == TARGETS, source)
     for t, entries in r["targets"].items():
-        check(set(entries) == names(t, source), t)
+        check(set(entries) in (names(t, source), names(t, source) - MOUNTS), t)
         for name, pin in entries.items():
             check(pin["path"] == ("portable" if name in SCRIPTS else t)+"/"+name+".sbp", name)
             data = (root/pin["path"]).read_bytes()

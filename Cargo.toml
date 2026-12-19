@@ -12,9 +12,9 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 lofty = "0.22"
 
-lyric-api={git="https://github.com/ZUENS2020/SideB-SDK.git",rev="a3d28aaaf699f623d74a0a507d013109cad266c6"}
-lyric-format={git="https://github.com/ZUENS2020/SideB-SDK.git",rev="a3d28aaaf699f623d74a0a507d013109cad266c6"}
-sideb-media-api={git="https://github.com/ZUENS2020/SideB-SDK.git",rev="a3d28aaaf699f623d74a0a507d013109cad266c6"}
+lyric-api={git="https://github.com/ZUENS2020/SideB-SDK.git",rev="40531294126313f4fcb915a5de72c4f8487e3789"}
+lyric-format={git="https://github.com/ZUENS2020/SideB-SDK.git",rev="40531294126313f4fcb915a5de72c4f8487e3789"}
+sideb-media-api={git="https://github.com/ZUENS2020/SideB-SDK.git",rev="40531294126313f4fcb915a5de72c4f8487e3789"}
 
 [profile.release]
 strip=true

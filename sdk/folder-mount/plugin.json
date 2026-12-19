@@ -1,0 +1,29 @@
+{
+  "id": "folder-mount",
+  "name": "只读目录",
+  "description": "浏览选定文件夹或系统已挂载的网络驱动器，按需播放，不导入本地曲库。",
+  "api": 2,
+  "kind": "provider",
+  "version": "1.0.0",
+  "requires": [
+    "javascript"
+  ],
+  "compatibility": {
+    "host": ">=2.0.9"
+  },
+  "provider": {
+    "vfs": {
+      "backend": "directory",
+      "roots": [
+        {
+          "key": "root",
+          "title": "浏览文件",
+          "icon": "folder"
+        }
+      ]
+    },
+    "protocol": 1,
+    "auth": "none",
+    "actions": []
+  }
+}
