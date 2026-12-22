@@ -25,7 +25,7 @@ jobs:
       - run: rustup default stable
       - run: cargo fmt --all --check
       - run: node tools/test_lrclib.cjs
-      - run: node tools/test_aggregate.cjs
+      - run: node tools/test_netease.cjs
       - run: cargo test --workspace --release --locked
       - run: cargo build --workspace --release --locked --bins
       - if: runner.os == 'Windows'
@@ -38,5 +38,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: candidate-windows-2022
-          path: out/*/
+          path: out/windows-x86_64/
           if-no-files-found: error

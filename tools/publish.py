@@ -9,13 +9,11 @@ import sys
 import zipfile
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+from bundles import MOUNTS, NATIVE, PORTABLE, SCRIPTS, UI
 
 REPO = "ZUENS2020/SideB-Official-Plugins"
 TARGETS = {"windows-x86_64"}
-NATIVE = set("ncm converter cloudmusic lyrics translation javascript".split())
-MOUNTS = {"folder-mount", "favorites-first"}
-UI = {"night-mode", "quick-controls"}
-PORTABLE = {"aggregate-lyrics", "lrclib"} | MOUNTS | UI
+ARCHIVED = {"aggregate-lyrics"}
 PREFIX = b"SideB-SBP-2\0"
 
 
@@ -28,8 +26,8 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def names(target, source=None):
-    return NATIVE | PORTABLE | ({"effects"} if target.startswith("windows") else set())
+def names(target):
+    return set(NATIVE) | PORTABLE | ({"effects"} if target.startswith("windows") else set())
 
 
 def body(m):
@@ -45,12 +43,12 @@ def process(data, name, target, source, signer=None):
         expected = {"worker.exe" if target.startswith("windows") else "worker"}
         if name == "effects":
             expected.add("side-b-fx.exe")
-        if name in PORTABLE:
+        if name in PORTABLE | ARCHIVED:
             expected = set() if m["kind"] == "sidecar" or m.get("declarative") else {"main.js"}
         check(sorted(z.namelist()) == sorted(["plugin.json", *expected]), name)
         files = {p: z.read(p) for p in sorted(expected)}
         check(m["files"] == {p: sha(v) for p, v in files.items()}, name)
-        if name in PORTABLE:
+        if name in PORTABLE | ARCHIVED:
             return data
         check(m["platforms"] == [target], name)
         if signer is None:
@@ -77,8 +75,7 @@ def signed(payload, sig):
     return payload[:-1] + b',"signature":"' + sig.encode() + b'"}'
 
 
-def publish(source, run):
-    from key_store import load
+def candidates(source, run):
     check(run.isdecimal(), run)
     fields = "headSha,event,headBranch,conclusion,workflowName"
     meta = json.loads(subprocess.check_output(["gh", "run", "view", run, "-R", REPO, "--json", fields]))
@@ -87,8 +84,7 @@ def publish(source, run):
     folder = Path("out") / ("download-" + run)
     check(not folder.exists(), "Use a fresh download directory")
     subprocess.run(["gh", "run", "download", run, "-R", REPO, "-D", folder], check=True)
-    signer = load()
-    bundles, targets = {}, {}
+    targets = {}
     for path in folder.rglob("build.json"):
         build = json.loads(path.read_bytes())
         t = build["target"]
@@ -99,6 +95,44 @@ def publish(source, run):
             name = filename[:-4]
             data = (path.parent / "Plugins" / filename).read_bytes()
             check(sha(data) == digest, filename)
+            targets[t][name] = data
+    check(set(targets) == TARGETS, "Incomplete builds")
+    return targets
+
+
+def publish_scripts(source, run):
+    """Publish only the two reviewed online scripts. No private key needed."""
+    builds = candidates(source, run)
+    results = {}
+    for name in sorted(SCRIPTS):
+        data = process(builds["windows-x86_64"][name], name, "windows-x86_64", source)
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            def reviewed(path):
+                return subprocess.check_output(["git", "show", f"{source}:sdk/{name}/{path}"])
+            m = json.loads(z.read("plugin.json"))
+            check(z.read("main.js") == reviewed("main.js"), name)
+            check({k: v for k, v in m.items() if k != "files"} == json.loads(reviewed("plugin.json")), name)
+        check(re.fullmatch(r"\d+\.\d+\.\d+", m["version"]), name)
+        dest = Path("plugins") / name / m["version"]
+        check(not dest.exists(), f"Already published: {dest}")
+        results[dest] = (name, data)
+    for dest, (name, data) in results.items():
+        dest.mkdir(parents=True)
+        (dest / (name + ".sbp")).write_bytes(data)
+        receipt = {"source": source, "run": run, "sha256": sha(data)}
+        (dest / "build.json").write_bytes((json.dumps(receipt, indent=2)+"\n").encode())
+        print(dest, receipt["sha256"])
+
+
+def publish(source, run):
+    from key_store import load
+    builds = candidates(source, run)
+    signer = load()
+    bundles, targets = {}, {}
+    for t, files in builds.items():
+        targets[t] = {}
+        for name, data in files.items():
+            filename = name + ".sbp"
             result = process(data, name, t, source, signer)
             package = ("portable" if name in PORTABLE else t) + "/" + filename
             bundles[package] = result
@@ -118,9 +152,10 @@ def verify(source):
     r = json.loads((root/"release.json").read_bytes())
     check(r["source"] == source and set(r["targets"]) == TARGETS, source)
     for t, entries in r["targets"].items():
-        check(set(entries) in (names(t, source), names(t, source) - UI, names(t, source) - UI - MOUNTS), t)
+        archive = names(t) - {"netease-lyrics"} | ARCHIVED
+        check(set(entries) in (names(t), archive, archive - UI, archive - UI - MOUNTS), t)
         for name, pin in entries.items():
-            check(pin["path"] == ("portable" if name in PORTABLE else t)+"/"+name+".sbp", name)
+            check(pin["path"] == ("portable" if name in PORTABLE | ARCHIVED else t)+"/"+name+".sbp", name)
             data = (root/pin["path"]).read_bytes()
             check(sha(data) == pin["sha256"], name)
             process(data, name, t, source)
@@ -130,6 +165,10 @@ def verify(source):
 if __name__ == "__main__":
     commit = sys.argv[1]
     check(re.fullmatch("[a-f0-9]{40}", commit), commit)
+    if len(sys.argv) == 4 and sys.argv[3] == "--scripts":
+        publish_scripts(commit, sys.argv[2])
+        sys.exit(0)
+    check(len(sys.argv) in (2, 3), "Usage: publish.py COMMIT [RUN [--scripts]]")
     if len(sys.argv) == 3:
         publish(commit, sys.argv[2])
     verify(commit)

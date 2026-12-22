@@ -316,11 +316,16 @@ fn online_matching_is_explicit_strict_and_timed() {
 }
 
 #[test]
-fn aggregate_sources_and_limits() {
+fn independent_sources_and_request_limits() {
     let net = "music.163.com";
     let lrc = "lrclib.net";
     let call = |grants: Vec<&str>| Invocation {
-        source: include_str!("../../../sdk/aggregate-lyrics/main.js").into(),
+        source: if grants[0] == net {
+            include_str!("../../../sdk/netease-lyrics/main.js")
+        } else {
+            include_str!("../../../sdk/lrclib/main.js")
+        }
+        .into(),
         input: json!({"api":2,"operation":"lyrics.fetch","protocol":2,"sourceId":if grants[0]==net {"netease"}else{"lrclib"},"track":{"title":"海 & 月","artist":"鳥","seconds":128}}),
         grants: grants.into_iter().map(String::from).collect(),
     };

@@ -20,6 +20,38 @@ NATIVE = {
     "translation": "sideb-translation",
     "javascript": "sideb-javascript",
 }
+MOUNTS = {"folder-mount", "favorites-first"}
+UI = {"night-mode", "quick-controls"}
+SCRIPTS = {"lrclib", "netease-lyrics"}
+PORTABLE = MOUNTS | UI | SCRIPTS
+
+
+def portable_packages(out, sdk):
+    """One allowlist for builders and reviewers. Examples belong in the SDK."""
+    sys.path.insert(0, str(sdk))
+    from pack import package
+    from protocol_v2 import validate
+    projects = {p.parent.name for p in (HERE / "sdk").glob("*/plugin.json")}
+    if projects != PORTABLE:
+        raise ValueError(f"Unregistered or missing projects: {projects ^ PORTABLE}")
+    for project in sorted(PORTABLE):
+        folder = HERE / "sdk" / project
+        meta = json.loads((folder / "plugin.json").read_bytes())
+        if meta["id"] != project or (folder / "main.js").exists() != (project in SCRIPTS):
+            raise ValueError(f"Invalid portable project: {project}")
+        path = out / (project + ".sbp")
+        if project in SCRIPTS:
+            yield package(folder, path)
+            continue
+        if not meta.get("declarative"):
+            raise ValueError(f"Expected a declaration: {project}")
+        validate(meta, packed=False)
+        # Preserve identical content hashes for existing data-only packages.
+        meta["files"] = {}
+        raw = json.dumps(meta, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()
+        with zipfile.ZipFile(path, "w") as z:
+            entry(z, "plugin.json", raw)
+        yield path
 
 
 def host_target():
@@ -67,20 +99,16 @@ def packages(release, root, target, sandbox=True):
         manifest = json.loads(
             (HERE / folder / "plugin.json").read_text(encoding="utf-8")
         )
-        if not data:
-            if not manifest.get("declarative") or (HERE / folder / "main.js").exists():
-                raise ValueError(f"Expected a declaration without a script in {folder}")
-            manifest["files"] = {}
-        else:
-            manifest.update(
-                platforms=[target],
-                files={name: sha(file.read_bytes()) for name, file in data.items()},
-            )
+        if manifest["id"] != Path(folder).name or not data:
+            raise ValueError(f"Invalid native project: {folder}")
+        manifest.update(
+            platforms=[target],
+            files={name: sha(file.read_bytes()) for name, file in data.items()},
+        )
         raw = json.dumps(
             manifest, sort_keys=True, ensure_ascii=False, separators=(",", ":")
         ).encode()
-        if data:
-            catalog.append(sha(raw))
+        catalog.append(sha(raw))
         path = out / (manifest["id"] + ".sbp")
         with zipfile.ZipFile(path, "w") as z:
             entry(z, "plugin.json", raw)
@@ -98,15 +126,7 @@ def packages(release, root, target, sandbox=True):
             "sandbox/effects",
             {worker: helper, "side-b-fx.exe": release / "side-b-fx.exe"},
         )
-    sys.path.insert(0, str(sdk_source()))
-    from pack import package
-
-    for project in ("folder-mount", "favorites-first", "quick-controls", "night-mode"):
-        add("sdk/" + project, {})
-    for project in ("lrclib", "aggregate-lyrics"):
-        folder = HERE / "sdk" / project
-        meta = json.loads((folder / "plugin.json").read_text(encoding="utf-8"))
-        files.append(package(folder, out / (meta["id"] + ".sbp")))
+    files.extend(portable_packages(out, sdk_source()))
     (root / "sideb.catalog.json").write_text(
         json.dumps(sorted(catalog)) + "\n", encoding="utf-8"
     )
