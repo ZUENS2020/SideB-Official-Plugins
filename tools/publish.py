@@ -100,21 +100,33 @@ def candidates(source, run):
     return targets
 
 
-def publish_scripts(source, run):
-    """Publish only the two reviewed online scripts. No private key needed."""
+def publish_scripts(source, run, include_engine=False):
+    """Release the two scripts and optionally their matching signed engine."""
     builds = candidates(source, run)
     results = {}
-    for name in sorted(SCRIPTS):
-        data = process(builds["windows-x86_64"][name], name, "windows-x86_64", source)
+    target = "windows-x86_64"
+    selected = SCRIPTS | ({"javascript"} if include_engine else set())
+    for name in sorted(selected):
+        data = builds[target][name]
+        native = name == "javascript"
         with zipfile.ZipFile(io.BytesIO(data)) as z:
             def reviewed(path):
-                return subprocess.check_output(["git", "show", f"{source}:sdk/{name}/{path}"])
+                folder = "native" if native else "sdk"
+                return subprocess.check_output(["git", "show", f"{source}:{folder}/{name}/{path}"])
             m = json.loads(z.read("plugin.json"))
-            check(z.read("main.js") == reviewed("main.js"), name)
-            check({k: v for k, v in m.items() if k != "files"} == json.loads(reviewed("plugin.json")), name)
+            expected = json.loads(reviewed("plugin.json"))
+            if native:
+                expected["platforms"] = [target]
+            else:
+                check(z.read("main.js") == reviewed("main.js"), name)
+            check({k: v for k, v in m.items() if k != "files"} == expected, name)
         check(re.fullmatch(r"\d+\.\d+\.\d+", m["version"]), name)
         dest = Path("plugins") / name / m["version"]
         check(not dest.exists(), f"Already published: {dest}")
+        if native:
+            from key_store import load
+            data = process(data, name, target, source, load())
+        process(data, name, target, source)
         results[dest] = (name, data)
     for dest, (name, data) in results.items():
         dest.mkdir(parents=True)
@@ -165,10 +177,10 @@ def verify(source):
 if __name__ == "__main__":
     commit = sys.argv[1]
     check(re.fullmatch("[a-f0-9]{40}", commit), commit)
-    if len(sys.argv) == 4 and sys.argv[3] == "--scripts":
-        publish_scripts(commit, sys.argv[2])
+    if len(sys.argv) == 4 and sys.argv[3] in ("--scripts", "--lyrics"):
+        publish_scripts(commit, sys.argv[2], include_engine=sys.argv[3] == "--lyrics")
         sys.exit(0)
-    check(len(sys.argv) in (2, 3), "Usage: publish.py COMMIT [RUN [--scripts]]")
+    check(len(sys.argv) in (2, 3), "Usage: publish.py COMMIT [RUN [--scripts|--lyrics]]")
     if len(sys.argv) == 3:
         publish(commit, sys.argv[2])
     verify(commit)

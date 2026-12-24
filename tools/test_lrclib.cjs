@@ -16,7 +16,9 @@ for(const invalid of [{duration:109},{instrumental:true},{trackName:'夜色'}, {
 const alt={...row,syncedLyrics:'[00:03.00]Other'};
 assert.equal(match(row,alt),undefined);
 assert.equal(match(row,{...alt,albumName:track.album}),alt.syncedLyrics);
-assert.deepEqual(run({track,response:'<error>'}),{});
+assert.deepEqual(run({track,response:'<error>'}),{reason:'invalid_response'});
+assert.deepEqual(run({track,response:'[]'}),{});
+assert.deepEqual(run({track,response:JSON.stringify([{...row,syncedLyrics:'no timing'}])}),{reason:'invalid_timeline'});
 
 {
 const pair={title:'Echo',seconds:240};

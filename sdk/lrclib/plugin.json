@@ -2,14 +2,17 @@
   "api": 2,
   "id": "lrclib",
   "name": "LRCLIB 同步歌词",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "description": "从 LRCLIB 查找逐行同步原文，按艺人、专辑和时长核对版本。",
   "kind": "js-provider",
+  "compatibility": {
+    "host": ">=2.2.2"
+  },
   "domains": [
     "lrclib.net"
   ],
   "requires": [
-    "javascript"
+    { "capability": "javascript", "version": ">=2.2.2" }
   ],
   "sources": [
     {

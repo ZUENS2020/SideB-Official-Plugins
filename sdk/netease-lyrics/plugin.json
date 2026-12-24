@@ -2,17 +2,17 @@
   "api": 2,
   "id": "netease-lyrics",
   "name": "网易云歌词",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "description": "查询逐行或逐字歌词，并为已有原文匹配可用译文。无需登录。",
   "kind": "js-provider",
   "compatibility": {
-    "host": ">=2.2.1"
+    "host": ">=2.2.2"
   },
   "domains": [
     "music.163.com"
   ],
   "requires": [
-    "javascript"
+    { "capability": "javascript", "version": ">=2.2.2" }
   ],
   "sources": [
     {

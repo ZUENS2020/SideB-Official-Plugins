@@ -78,8 +78,6 @@ fn run_with(
     let mut reply = evaluate(&call.source, &call.input)?;
     let sequence = provider && reply["sequence"] == true;
     let mut remaining = if sequence { 3 } else { 1 };
-    let mut retry = 0;
-    let mut blocked = Vec::new();
     while let Some(request) = reply.get("request") {
         if remaining == 0 {
             return Err("request budget exhausted".into());
@@ -90,49 +88,48 @@ fn run_with(
         }
         let request: network::Request = serde_json::from_value(request.clone())?;
         if !call.grants.contains(&request.domain) {
-            return Ok(json!({"message":"访问未获授权。可在设置的插件页单独允许该域名。"}));
+            return Ok(
+                json!({"reason":"unauthorized","message":"访问未获授权。可在设置的插件页单独允许该域名。"}),
+            );
         }
-        if blocked.contains(&request.domain) {
-            return Ok(json!({"retry_after":retry}));
-        }
-        let result = fetch(&request);
+        let result = match fetch(&request) {
+            Ok(r) => r,
+            Err(_) if provider => return Ok(json!({"reason":"network"})),
+            Err(_) => return Ok(json!({"message":"请求失败，请检查网络或系统 curl。"})),
+        };
         if sequence {
             call.input["state"] = reply["state"].clone();
-            call.input["response"] = Value::Null;
-            match result {
-                Ok(r)
-                    if r.status == 200
-                        && (r.json || r.plain)
-                        && serde_json::from_str::<Value>(&r.text).is_ok() =>
-                {
-                    call.input["response"] = json!(r.text);
-                }
-                Ok(r) if r.status == 404 => (),
-                other => {
-                    let delay = other.map(|r| r.retry_after).unwrap_or_default();
-                    retry = retry.max(delay.clamp(60, 3600));
-                    blocked.push(request.domain);
-                }
-            }
-        } else {
-            match result {
-                Ok(r) if r.status == 200 && (!provider || r.json) => {
-                    call.input["response"] = json!(r.text)
-                }
-                Ok(r) if provider && matches!(r.status, 429 | 503) => {
-                    return Ok(json!({"retry_after":r.retry_after.max(60)}));
-                }
-                Ok(r) if provider && r.status == 404 => return Ok(json!({"missing":true})),
-                Ok(_) => return Ok(json!({"message":"来源未返回有效数据"})),
-                Err(_) => return Ok(json!({"message":"请求失败，请检查网络或系统 curl。"})),
-            }
         }
+        call.input["response"] = match result.status {
+            200 if !provider
+                || (result.json || (sequence && result.plain))
+                    && serde_json::from_str::<Value>(&result.text).is_ok() =>
+            {
+                Value::String(result.text)
+            }
+            429 | 503 if provider => {
+                return Ok(json!({"reason":"throttled","retry_after":result.retry_after}));
+            }
+            404 if sequence => Value::Null,
+            404 if provider => return Ok(json!({"missing":true})),
+            _ if provider => return Ok(json!({"reason":"invalid_response"})),
+            _ => return Ok(json!({"message":"来源未返回有效数据"})),
+        };
         reply = evaluate(&call.source, &call.input)?;
     }
-    if retry > 0 && !reply["lyric"].is_string() {
-        return Ok(json!({"retry_after":retry}));
-    }
     if lyrics {
+        // Never forward arbitrary script messages or remote bodies to the UI.
+        if provider && let Some(reason) = reply["reason"].as_str() {
+            return Ok(match reason {
+                "throttled" => {
+                    json!({"reason":reason,"retry_after":reply["retry_after"].as_u64().unwrap_or(0)})
+                }
+                "network" | "invalid_timeline" | "missing_translation" | "unauthorized" => {
+                    json!({"reason":reason})
+                }
+                _ => json!({"reason":"invalid_response"}),
+            });
+        }
         let Some(src) = reply["lyric"].as_str() else {
             if provider {
                 return Ok(json!({"missing":true}));
@@ -141,9 +138,12 @@ fn run_with(
         };
         let sheet = lyric_format::parse(src);
         if provider && (sheet.plain || sheet.cues.is_empty() || !sheet.valid()) {
-            return Ok(json!({"missing":true}));
+            return Ok(json!({"reason":"invalid_timeline"}));
         }
-        let translation = reply["translation"].as_str().map(lyric_format::parse);
+        let translation = reply["translation"]
+            .as_str()
+            .map(lyric_format::parse)
+            .filter(|s| !provider || (!s.plain && !s.cues.is_empty() && s.valid()));
         return Ok(serde_json::to_value(Bundle { sheet, translation })?);
     }
     if reply.to_string().len() > 8192 {
@@ -362,7 +362,60 @@ fn independent_sources_and_request_limits() {
         Err("offline".into())
     })
     .unwrap();
-    assert!(failed.get("sheet").is_none());
+    assert_eq!(failed, json!({"reason":"network"}));
+    for (status, body, retry, expected) in [
+        (
+            200,
+            json!({"code":405,"msg":"操作频繁，请稍候再试"}),
+            0,
+            json!({"reason":"throttled","retry_after":0}),
+        ),
+        (
+            429,
+            json!({}),
+            120,
+            json!({"reason":"throttled","retry_after":120}),
+        ),
+        (
+            200,
+            json!({"code":200,"result":{"songs":[]}}),
+            0,
+            json!({"missing":true}),
+        ),
+        (
+            200,
+            json!({"code":500}),
+            0,
+            json!({"reason":"invalid_response"}),
+        ),
+    ] {
+        let mut count = 0;
+        let result = run_with(call(vec![net]), "provider", |_| {
+            count += 1;
+            Ok(network::Response {
+                status,
+                plain: false,
+                json: true,
+                text: body.to_string(),
+                retry_after: retry,
+            })
+        })
+        .unwrap();
+        assert_eq!(count, 1);
+        assert_eq!(result, expected);
+    }
+    let mut step = 0;
+    let after_search = run_with(call(vec![net]), "provider", |_| {
+        step += 1;
+        if step == 1 {
+            response(rows.clone())
+        } else {
+            response(json!({"code":405,"retryAfter":95}))
+        }
+    })
+    .unwrap();
+    assert_eq!(step, 2);
+    assert_eq!(after_search, json!({"reason":"throttled","retry_after":95}));
     {
         let grants = vec![lrc];
         let answer=run_with(call(grants),"provider",|r|{

@@ -16,8 +16,18 @@ if (!input.state) {
     const keyword = encodeURIComponent(track.title+" "+track.artist);
     return query("/api/search/get/web?s="+keyword+"&type=1&limit=20&offset=0", "search");
 }
+if (input.response == null) return {};
 let data;
-try { data = JSON.parse(input.response); } catch (_) { return {}; }
+try { data = JSON.parse(input.response); } catch (_) { return {reason:"invalid_response"}; }
+if (!data || typeof data !== "object" || Array.isArray(data)) return {reason:"invalid_response"};
+// NetEase can return HTTP 200 with a rejection in the JSON body at either step.
+const code = Number(data.code);
+if ([405,429,503].includes(code)) {
+    const seconds = Number(data.retryAfter ?? data.retry_after);
+    return Number.isSafeInteger(seconds) && seconds > 0
+        ? {reason:"throttled",retry_after:seconds} : {reason:"throttled"};
+}
+if (data.code != null && code !== 200) return {reason:"invalid_response"};
 
 function timed(s) {
     return typeof s === "string" && /(?:^|\n)\s*\[\d{1,3}:[0-5]\d(?:[.:]\d+)?\]\s*[^\s[]/.test(s);
@@ -36,7 +46,7 @@ function dropCollidingCredits(yrc) {
     }).join("\n");
 }
 if (input.state !== "search") {
-    if (!data || data.code !== 200) return {};
+    if (code !== 200) return {reason:"invalid_response"};
     const words = data.yrc?.lyric, line = data.lrc?.lyric;
     const wordTimed = typeof words === "string" && /\[\d+,\d+\]\(\d+,\d+,\d+\)/.test(words);
     const yt = data.ytlrc?.lyric, lt = data.tlyric?.lyric;
@@ -51,6 +61,8 @@ if (input.state !== "search") {
     // A second, identical catalog entry may contain a missing translation.
     const next = input.state.next;
     if (Number.isSafeInteger(next) && next > 0 && next !== input.state.id) return song(next);
+    if (supplement && (wordTimed || timed(line))) return {reason:"missing_translation"};
+    if (!data.nolyric && !data.uncollected && (words || line)) return {reason:"invalid_timeline"};
     return {};
 }
 
@@ -62,6 +74,7 @@ const live = s => /\blive\b|演唱会|演唱會|现场版|現場版|ライブ盤
 const wanted = parts(artist);
 const record = albumKey(track.album);
 const rows = data?.result?.songs;
+if (!Array.isArray(rows) && data.result?.songCount !== 0) return {reason:"invalid_response"};
 let best, duplicate, tied = false;
 for (const row of Array.isArray(rows) ? rows.slice(0,20) : []) {
     if (!Number.isSafeInteger(row?.id) || row.id <= 0) continue;

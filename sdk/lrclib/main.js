@@ -10,8 +10,10 @@ function search(withArtist) {
     return {sequence:true, request:{domain:"lrclib.net", path:"/api/search?"+title+artist}, state:withArtist ? "artist" : "title"};
 }
 if (input.response == null && !input.state) return search(true);
+if (input.response == null) return {};
 let payload;
-try { payload = JSON.parse(input.response); } catch (_) { return {}; }
+try { payload = JSON.parse(input.response); } catch (_) { return {reason:"invalid_response"}; }
+if (!Array.isArray(payload) && typeof payload?.trackName !== 'string') return {reason:"invalid_response"};
 const rows = Array.isArray(payload) ? payload.slice(0,50) : [payload];
 const parts = s => s.split(/\s*[/、,;&]\s*/).filter(Boolean).sort();
 const albumKey = s => norm(s).replace(/\s+- single$/, "");
@@ -20,6 +22,7 @@ const wanted = parts(artist);
 if (input.state === "artist" && !rows.length && wanted.length > 1) return search(false);
 const live = s => /\blive\b|演唱会|演唱會|现场版|現場版|ライブ盤/.test(s);
 const hits = [];
+let untimed = false;
 for (const row of rows) {
     if (!row || row.instrumental || typeof row.syncedLyrics !== "string" || norm(row.trackName) !== title ||
         !Number.isFinite(row.duration) || row.duration <= 0) continue;
@@ -40,10 +43,14 @@ for (const row of rows) {
         if (!cast && !subset) continue;
     }
     const text = row.syncedLyrics.trim();
-    if (!/(?:^|\n)\s*\[\d{1,3}:[0-5]\d(?:[.:]\d{1,3})?\]\s*[^\s\[]/.test(text)) continue;
+    if (!/(?:^|\n)\s*\[\d{1,3}:[0-5]\d(?:[.:]\d{1,3})?\]\s*[^\s\[]/.test(text)) {
+        untimed = true;
+        continue;
+    }
     hits.push({text, score:delta + (exact ? 0 : 8) + (same ? 0 : 4)});
 }
 hits.sort((a,b) => a.score-b.score);
 const best = hits[0];
+if (!best && untimed) return {reason:"invalid_timeline"};
 if (!best || hits.some(r => r.score-best.score < 0.25 && r.text !== best.text)) return {};
 return {lyric:best.text};

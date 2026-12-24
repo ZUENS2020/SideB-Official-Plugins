@@ -41,7 +41,14 @@ assert.deepEqual(lyrics({...data,ytlrc:{}}), {lyric:line,translation:lt});
 const retry = lyrics({lrc:{lyric:line}},'translation');
 assert.equal(retry.request.domain,'music.163.com');
 assert.ok(retry.request.path.includes('id=2&'));
-assert.deepEqual(lyrics({lrc:{lyric:line}},'translation',retry.state), {});
+assert.deepEqual(lyrics({lrc:{lyric:line}},'translation',retry.state), {reason:"missing_translation"});
 assert.deepEqual(lyrics({lrc:{lyric:line}}), {lyric:line});
-assert.deepEqual(run({...input,state:'search',response:'<error>'}), {});
+assert.deepEqual(run({...input,state:'search',response:'<error>'}), {reason:"invalid_response"});
+for (const state of ['search', first.state]) {
+    const result = body => run({...input,state,response:JSON.stringify(body)});
+    assert.deepEqual(result({code:405,msg:'操作频繁，请稍候再试'}), {reason:"throttled"});
+    assert.deepEqual(result({code:429,retryAfter:180}), {reason:"throttled",retry_after:180});
+    assert.deepEqual(result({code:500}), {reason:"invalid_response"});
+}
+assert.deepEqual(run({...input,state:'search',response:'{"code":200,"result":{"songCount":0}}'}), {});
 console.log('NetEase timing, alternate editions and isolation checks passed');

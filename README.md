@@ -11,8 +11,8 @@
 | [本地歌词](native/lyrics) | 时间轴、内嵌歌词、歌词目录 | 离线 |
 | [双语译文](native/translation) | 对齐来源译文和同名译文文件 | 本地歌词 |
 | [JavaScript 引擎](native/javascript) | 按需运行脚本，每次调用使用独立环境 | 仅脚本需要 |
-| [网易云歌词](sdk/netease-lyrics) | 逐行、逐字歌词与已有原文补译 | Side B 2.2.1 起，JS 引擎、music.163.com |
-| [LRCLIB 同步歌词](sdk/lrclib) | 查找带时间轴的原文 | JS 引擎、lrclib.net |
+| [网易云歌词](sdk/netease-lyrics) | 逐行、逐字歌词与已有原文补译 | Side B 和 JS 引擎 ≥ 2.2.2，music.163.com |
+| [LRCLIB 同步歌词](sdk/lrclib) | 查找带时间轴的原文 | Side B 和 JS 引擎 ≥ 2.2.2，lrclib.net |
 | [网易云歌词导入](native/cloudmusic) | 读取本地导出的歌词 JSON | 离线，无需账号 |
 | [NCM 音频](native/ncm) | 本地音频、标签与封面 | 离线 |
 | [FFmpeg 转码](native/converter) | 播放时转码，保留原文件 | 系统安装 FFmpeg 和 ffprobe |
@@ -38,7 +38,8 @@
 2. 发布者审核源码与构建记录，在持有签名密钥的 Windows 账户安装 cryptography 和 pywin32，运行 `python tools/publish.py <完整源码提交> <Actions运行编号>`。工具仅接受本仓库 main 推送产生的成功构建。签名私钥留在发布者本机，CI 不接触私钥。
 3. 任何人均可安装 cryptography 并运行 `python tools/publish.py <完整源码提交>` 复核 API 2 发行目录。原生包使用 Ed25519 对前缀 SideB-SBP-2、一个零字节和未附加签名的紧凑 UTF-8 清单签名。清单包含源码提交、平台和载荷摘要。脚本由市场锁定完整发行提交与 SHA-256。
 4. 仅发布在线歌词脚本时，用 `python tools/publish.py <完整源码提交> <Actions运行编号> --scripts`，核对构建、清单、源码和摘要后生成两个独立版本目录。此步骤无需原生签名密钥。
-5. 提交发行目录后，以这次发行提交和文件路径登记市场。基础包的更新还需单独更新 Essentials。仅发布可选插件无需重新构建播放器。
+5. 同步更新 JS 引擎和两个歌词源时，将上条命令的参数改为 `--lyrics`。工具对照同一份源码和候选包，只签署 JS 引擎，复核签名后将三份包及构建凭据写入各自版本目录。
+6. 提交发行目录后，以这次发行提交和文件路径登记市场。基础包的更新还需单独更新 Essentials。仅发布可选插件无需重新构建播放器。
 
 第三方脚本作者可直接使用自己的公开仓库。安装插件不会自动授予联网权限。
 
