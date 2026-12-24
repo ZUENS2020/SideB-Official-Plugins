@@ -88,9 +88,12 @@ fn run_with(
         }
         let request: network::Request = serde_json::from_value(request.clone())?;
         if !call.grants.contains(&request.domain) {
-            return Ok(
-                json!({"reason":"unauthorized","message":"访问未获授权。可在设置的插件页单独允许该域名。"}),
-            );
+            // Command replies have a strict schema. Only lyric providers can return a reason.
+            let mut denied = json!({"message":"访问未获授权。可在设置的插件页单独允许该域名。"});
+            if provider {
+                denied["reason"] = json!("unauthorized");
+            }
+            return Ok(denied);
         }
         let result = match fetch(&request) {
             Ok(r) => r,
@@ -268,12 +271,9 @@ mod tests {
             input: json!({"api":2}),
             grants: vec!["other.example.com".into()],
         };
-        assert!(
-            run(call(), "run").unwrap()["message"]
-                .as_str()
-                .unwrap()
-                .contains("授权")
-        );
+        let command = run_with(call(), "run", |_| panic!("unauthorized request")).unwrap();
+        assert_eq!(command.as_object().unwrap().len(), 1);
+        assert!(command["message"].as_str().unwrap().contains("授权"));
         assert!(run(call(), "lyrics").is_err());
     }
 }
@@ -288,6 +288,7 @@ fn online_matching_is_explicit_strict_and_timed() {
         grants: vec![],
     };
     let off = run(call(Value::Null), "provider").unwrap();
+    assert_eq!(off["reason"], "unauthorized");
     assert!(off["message"].as_str().unwrap().contains("授权"));
     let script = call(Value::Null);
     let r = evaluate(source, &script.input).unwrap();

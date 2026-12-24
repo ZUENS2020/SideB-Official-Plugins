@@ -100,12 +100,16 @@ def candidates(source, run):
     return targets
 
 
-def publish_scripts(source, run, include_engine=False):
-    """Release the two scripts and optionally their matching signed engine."""
+def publish_scripts(source, run, *, include_engine=False, engine_revision=None):
+    """Release both scripts, optionally with the engine, or a fixed engine revision."""
     builds = candidates(source, run)
     results = {}
     target = "windows-x86_64"
-    selected = SCRIPTS | ({"javascript"} if include_engine else set())
+    if engine_revision is not None:
+        check(not include_engine and 1 < engine_revision < 2**32, "Invalid engine revision")
+        selected = {"javascript"}
+    else:
+        selected = SCRIPTS | ({"javascript"} if include_engine else set())
     for name in sorted(selected):
         data = builds[target][name]
         native = name == "javascript"
@@ -121,7 +125,12 @@ def publish_scripts(source, run, include_engine=False):
                 check(z.read("main.js") == reviewed("main.js"), name)
             check({k: v for k, v in m.items() if k != "files"} == expected, name)
         check(re.fullmatch(r"\d+\.\d+\.\d+", m["version"]), name)
-        dest = Path("plugins") / name / m["version"]
+        suffix = f"-r{engine_revision}" if engine_revision else ""
+        dest = Path("plugins") / name / (m["version"] + suffix)
+        if engine_revision:
+            previous = "" if engine_revision == 2 else f"-r{engine_revision - 1}"
+            check((dest.parent / (m["version"] + previous) / "build.json").is_file(),
+                  "Missing previous engine receipt")
         check(not dest.exists(), f"Already published: {dest}")
         if native:
             from key_store import load
@@ -180,7 +189,10 @@ if __name__ == "__main__":
     if len(sys.argv) == 4 and sys.argv[3] in ("--scripts", "--lyrics"):
         publish_scripts(commit, sys.argv[2], include_engine=sys.argv[3] == "--lyrics")
         sys.exit(0)
-    check(len(sys.argv) in (2, 3), "Usage: publish.py COMMIT [RUN [--scripts|--lyrics]]")
+    if len(sys.argv) == 5 and sys.argv[3] == "--engine-revision":
+        publish_scripts(commit, sys.argv[2], engine_revision=int(sys.argv[4]))
+        sys.exit(0)
+    check(len(sys.argv) in (2, 3), "Usage: publish.py COMMIT [RUN [--scripts|--lyrics|--engine-revision N]]")
     if len(sys.argv) == 3:
         publish(commit, sys.argv[2])
     verify(commit)
